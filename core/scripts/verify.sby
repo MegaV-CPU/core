@@ -33,6 +33,7 @@ register_file
 alu
 adder4
 adder32
+logic_unit
 shifter
 and2
 and4
@@ -62,6 +63,7 @@ verilog/register_file.sv
 verilog/alu.sv
 verilog/adder4.sv
 verilog/adder32.sv
+verilog/logic_unit.sv
 verilog/shifter.sv
 verilog/csr.sv
 verilog/fsm.sv

@@ -95,6 +95,7 @@ module instruction_decode(
         (ex_alu_microcode_is_arith_branch | opcode_is_load | opcode_is_store | opcode_is_auipc | opcode_is_jalr);
     wire ex_alu_temp = instr.funct7[5] & ~instr.funct3[1] & ex_alu_microcode_is_arith & (opcode_is_arith_reg | instr.funct3[2]) &
         (instr.funct3[2] | ~instr.funct3[0]) & (~instr.funct3[2] | instr.funct3[0]);
+    wire ex_alu_is_shift_right = instr.funct3[2] & ~instr.funct3[1] & instr.funct3[0];
     assign next_ex_alu_microcode.alu.is_beq_bne = opcode_is_branch & ~instr.funct3[2];
     assign next_ex_alu_microcode.alu.is_bge_bgeu_bne = opcode_is_branch & instr.funct3[0];
     assign next_ex_alu_microcode.alu.is_sltu_bltu_bgeu = (opcode_is_branch & instr.funct3[1]) | (~opcode_is_branch & instr.funct3[1] & instr.funct3[0]);
@@ -104,7 +105,7 @@ module instruction_decode(
     mux4 #(.BITS($bits(ex_alu_microcode_output))) ex_alu_microcode_output_mux(
         .d1(3'b000),
         .d2(3'b010),
-        .d3(instr.funct3),
+        .d3({instr.funct3[2] & ~ex_alu_is_shift_right, instr.funct3[1:0]}),
         .d4(3'b010),
         .select({ex_alu_microcode_is_arith, opcode_is_branch}),
         .out(ex_alu_microcode_output)
@@ -599,7 +600,7 @@ module instruction_decode(
                                 end
                                 3'b001: begin // SLLI
                                     assert(ex_alu_microcode.alu.shifter_op == SHIFTER_OP_SLL);
-                                    assert(ex_alu_microcode.alu.output_select == ALU_OUTPUT_SELECT_SLL);
+                                    assert(ex_alu_microcode.alu.output_select == ALU_OUTPUT_SELECT_SLL_SRL_SRA);
                                 end
                                 3'b010: begin // SLTI
                                     assert(!ex_alu_microcode.alu.is_beq_bne);
@@ -622,7 +623,7 @@ module instruction_decode(
                                         assert(ex_alu_microcode.alu.shifter_op == SHIFTER_OP_SRA);
                                     else // SRLI
                                         assert(ex_alu_microcode.alu.shifter_op == SHIFTER_OP_SRL);
-                                    assert(ex_alu_microcode.alu.output_select == ALU_OUTPUT_SELECT_SRL_SRA);
+                                    assert(ex_alu_microcode.alu.output_select == ALU_OUTPUT_SELECT_SLL_SRL_SRA);
                                 end
                                 3'b110: begin // ORI
                                     assert(ex_alu_microcode.alu.output_select == ALU_OUTPUT_SELECT_OR);
@@ -665,7 +666,7 @@ module instruction_decode(
                                 end
                                 3'b001: begin // SLL
                                     assert(ex_alu_microcode.alu.shifter_op == SHIFTER_OP_SLL);
-                                    assert(ex_alu_microcode.alu.output_select == ALU_OUTPUT_SELECT_SLL);
+                                    assert(ex_alu_microcode.alu.output_select == ALU_OUTPUT_SELECT_SLL_SRL_SRA);
                                 end
                                 3'b010: begin // SLT
                                     assert(!ex_alu_microcode.alu.is_beq_bne);
@@ -689,7 +690,7 @@ module instruction_decode(
                                         assert(ex_alu_microcode.alu.shifter_op == SHIFTER_OP_SRA);
                                     else // SRL
                                         assert(ex_alu_microcode.alu.shifter_op == SHIFTER_OP_SRL);
-                                    assert(ex_alu_microcode.alu.output_select == ALU_OUTPUT_SELECT_SRL_SRA);
+                                    assert(ex_alu_microcode.alu.output_select == ALU_OUTPUT_SELECT_SLL_SRL_SRA);
                                 end
                                 3'b110: begin // OR
                                     assert(ex_alu_microcode.alu.output_select == ALU_OUTPUT_SELECT_OR);

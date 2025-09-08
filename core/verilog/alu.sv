@@ -1,4 +1,5 @@
 `include "adder32.sv"
+`include "logic_unit.sv"
 `include "shifter.sv"
 `include "cells/and2.sv"
 `include "cells/nand8.sv"
@@ -6,6 +7,7 @@
 `include "cells/or2.sv"
 `include "cells/or4.sv"
 `include "cells/mux2.sv"
+`include "cells/mux4.sv"
 `include "cells/mux8.sv"
 `include "cells/nor4.sv"
 `include "cells/xor2.sv"
@@ -21,26 +23,6 @@ module alu(
     input [31:0] in_b, // Input data (bus B)
     output [31:0] out // Output data
 );
-
-    /* Bitwise operations */
-    wire [31:0] xor_result;
-    xor2 #(.BITS($bits(xor_result))) xor_result_xor(
-        .a(in_a),
-        .b(in_b),
-        .out(xor_result)
-    );
-    wire [31:0] or_result;
-    or2 #(.BITS($bits(or_result))) or_result_or(
-        .a(in_a),
-        .b(in_b),
-        .out(or_result)
-    );
-    wire [31:0] and_result;
-    and2 #(.BITS($bits(and_result))) and_result_and(
-        .a(in_a),
-        .b(in_b),
-        .out(and_result)
-    );
 
     /* Adder */
     wire [31:0] adder_in_b;
@@ -66,50 +48,44 @@ module alu(
         .out(shift_result)
     );
 
-    /* Equality */
-    wire [7:0] xor_result_nibble_is_zero;
-    nor4 #(.BITS($bits(xor_result_nibble_is_zero))) xor_result_nibble_is_zero_nor(
-        .a(xor_result[7:0]),
-        .b(xor_result[15:8]),
-        .c(xor_result[23:16]),
-        .d(xor_result[31:24]),
-        .out(xor_result_nibble_is_zero)
-    );
-    wire eq_result_n;
-    nand8 eq_result_nand(
-        .a(xor_result_nibble_is_zero[0]),
-        .b(xor_result_nibble_is_zero[1]),
-        .c(xor_result_nibble_is_zero[2]),
-        .d(xor_result_nibble_is_zero[3]),
-        .e(xor_result_nibble_is_zero[4]),
-        .f(xor_result_nibble_is_zero[5]),
-        .g(xor_result_nibble_is_zero[6]),
-        .h(xor_result_nibble_is_zero[7]),
-        .out(eq_result_n)
+    /* Logic Unit */
+    wire [31:0] logic_out;
+    wire eq_result;
+    logic_unit logic_unit_module(
+        .a(in_a),
+        .b(in_b),
+        .output_select(microcode.output_select[1:0]),
+        .out(logic_out),
+        .eq_result(eq_result)
     );
 
     /* Branch / SLT / SLTU */
-    wire lt_ltu_result = ((in_a[31] ^ microcode.is_sltu_bltu_bgeu) & ~(in_b[31] ^ microcode.is_sltu_bltu_bgeu)) | (~(in_a[31] ^ in_b[31]) & adder_sum[31] & eq_result_n);
+    wire lt_ltu_result = ((in_a[31] ^ microcode.is_sltu_bltu_bgeu) & ~(in_b[31] ^ microcode.is_sltu_bltu_bgeu)) | (~(in_a[31] ^ in_b[31]) & adder_sum[31] & ~eq_result);
     wire eq_lt_ltu_result;
     mux2 eq_lt_ltu_result_mux(
         .a(lt_ltu_result),
-        .b(~eq_result_n),
+        .b(eq_result),
         .select(microcode.is_beq_bne),
         .out(eq_lt_ltu_result)
     );
     wire [31:0] branch_slt_sltu_result = {31'b0, eq_lt_ltu_result ^ microcode.is_bge_bgeu_bne};
 
-    /* Output */
-    mux8 #(.BITS($bits(out))) out_mux(
+    /* Arithmetic / Branch Output */
+    wire [31:0] arith_branch_out;
+    mux4 #(.BITS($bits(arith_branch_out))) arith_branch_out_mux(
         .d1(adder_sum),
         .d2(shift_result),
         .d3(branch_slt_sltu_result),
         .d4(branch_slt_sltu_result),
-        .d5(xor_result),
-        .d6(shift_result),
-        .d7(or_result),
-        .d8(and_result),
-        .select(microcode.output_select),
+        .select(microcode.output_select[1:0]),
+        .out(arith_branch_out)
+    );
+
+    /* Output */
+    mux2 #(.BITS($bits(out))) out_mux(
+        .a(arith_branch_out),
+        .b(logic_out),
+        .select(microcode.output_select[2]),
         .out(out)
     );
 

@@ -8,6 +8,7 @@ SBY_MODULES := \
 	fsm \
 	adder4 \
 	adder32 \
+	logic_unit \
 	shifter \
 	and2 \
 	and4 \
