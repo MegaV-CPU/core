@@ -42,7 +42,7 @@ module core(
 
     /*
         Program Counter:
-            [UPDATE_PC]: pc_pc = pc_in
+            [WRITE_BACK]: pc_pc = pc_in
     */
     wire [31:0] pc_pc /* verilator public */;
     logic [31:0] pc_next_pc /* verilator public */;
@@ -64,7 +64,7 @@ module core(
         .select(pc_in_mux_select),
         .out(pc_in)
     );
-    wire pc_enable_n = stage_active_n[`STAGE_UPDATE_PC];
+    wire pc_enable_n = stage_active_n[`STAGE_WRITE_BACK];
     dffe #(.BITS($bits(pc_pc))) pc_dffe(
         .clk(clk),
         .clear_n(reset_n),
@@ -187,14 +187,14 @@ module core(
         ALU:
             [FETCH] pc_next_pc = pc_pc + 4
             [EXECUTE] ex_alu_out = *
-            [WRITE_BACK] pc_offset_pc = pc_pc + decode_imm
+            [MEMORY] pc_offset_pc = pc_pc + decode_imm
     */
     logic [31:0] ex_alu_out;
     wire [31:0] alu_in_a;
     mux2 #(.BITS($bits(alu_in_a))) alu_in_a_mux(
         .a(rf_read_data_a),
         .b(pc_pc),
-        .select(~stage_active_n[`STAGE_FETCH] | ~stage_active_n[`STAGE_WRITE_BACK] | decode_mux_position.alu_in_a),
+        .select(~stage_active_n[`STAGE_FETCH] | ~stage_active_n[`STAGE_MEMORY] | decode_mux_position.alu_in_a),
         .out(alu_in_a)
     );
     wire [31:0] alu_in_b;
@@ -203,7 +203,7 @@ module core(
         .d2(32'h00000004),
         .d3(rf_read_data_b),
         .d4(decode_imm),
-        .select({stage_active_n[`STAGE_FETCH], ~stage_active_n[`STAGE_WRITE_BACK] | decode_mux_position.alu_in_b}),
+        .select({stage_active_n[`STAGE_FETCH], ~stage_active_n[`STAGE_MEMORY] | decode_mux_position.alu_in_b}),
         .out(alu_in_b)
     );
     alu_microcode_t alu_microcode;
@@ -237,7 +237,7 @@ module core(
     dffe #(.BITS($bits(pc_offset_pc))) pc_offset_pc_dffe(
         .clk(clk),
         .clear_n(reset_n),
-        .enable_n(stage_active_n[`STAGE_WRITE_BACK]),
+        .enable_n(stage_active_n[`STAGE_MEMORY]),
         .in(alu_out),
         .out(pc_offset_pc)
     );

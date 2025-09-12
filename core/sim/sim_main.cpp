@@ -18,8 +18,7 @@
 #define STAGE_EXECUTE 4
 #define STAGE_MEMORY 5
 #define STAGE_WRITE_BACK 6
-#define STAGE_UPDATE_PC 7
-#define NUM_STAGES 8
+#define NUM_STAGES 7
 
 
 static const char* const STAGE_STRS[NUM_STAGES] = {
@@ -30,7 +29,6 @@ static const char* const STAGE_STRS[NUM_STAGES] = {
   "STAGE_EXECUTE",
   "STAGE_MEMORY",
   "STAGE_WRITE_BACK",
-  "STAGE_UPDATE_PC",
 };
 
 
@@ -94,8 +92,6 @@ public:
         break;
       case STAGE_WRITE_BACK:
         printf("    write_data: 0x%x\n", (*this)->rf_write_data);
-        break;
-      case STAGE_UPDATE_PC:
         printf("    next_pc: 0x%x\n", (*this)->pc_next_pc);
         break;
       default:
@@ -145,8 +141,6 @@ public:
         printf("    mem_fault_num: 0x%x\n", (*this)->mem_fault_num);
         break;
       case STAGE_WRITE_BACK:
-        break;
-      case STAGE_UPDATE_PC:
         break;
       default:
         fprintf(stderr, "Unknown stage!!!\n");
